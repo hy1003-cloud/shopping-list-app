@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>쇼핑 리스트</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
+    }
+
+    .app {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      width: 100%;
+      max-width: 480px;
+      padding: 32px 28px;
+      height: fit-content;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin-bottom: 24px;
+    }
+
+    h1 span {
+      font-size: 28px;
+      margin-right: 8px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .input-row input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e8e8e8;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-row input:focus {
+      border-color: #4f46e5;
+    }
+
+    .input-row button {
+      padding: 12px 20px;
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 22px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      line-height: 1;
+    }
+
+    .input-row button:hover {
+      background: #4338ca;
+    }
+
+    .input-row button:active {
+      transform: scale(0.95);
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: #888;
+    }
+
+    .clear-done {
+      background: none;
+      border: none;
+      color: #e53e3e;
+      font-size: 13px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .clear-done:hover {
+      text-decoration: underline;
+    }
+
+    .list {
+      list-style: none;
+    }
+
+    .list li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid #f0f0f0;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .list li:last-child {
+      border-bottom: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .check-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #d0d0d0;
+      background: none;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      font-size: 13px;
+      color: transparent;
+    }
+
+    .check-btn:hover {
+      border-color: #4f46e5;
+    }
+
+    li.done .check-btn {
+      background: #4f46e5;
+      border-color: #4f46e5;
+      color: #fff;
+    }
+
+    .item-text {
+      flex: 1;
+      font-size: 15px;
+      color: #222;
+      transition: all 0.2s;
+    }
+
+    li.done .item-text {
+      text-decoration: line-through;
+      color: #bbb;
+    }
+
+    .del-btn {
+      background: none;
+      border: none;
+      color: #ccc;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+      transition: color 0.2s;
+    }
+
+    .del-btn:hover {
+      color: #e53e3e;
+    }
+
+    .empty {
+      text-align: center;
+      color: #ccc;
+      padding: 40px 0;
+      font-size: 15px;
+    }
+
+    .empty p:first-child {
+      font-size: 40px;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1><span>🛒</span>쇼핑 리스트</h1>
+
+    <div class="input-row">
+      <input type="text" id="itemInput" placeholder="아이템 입력..." maxlength="50">
+      <button id="addBtn" title="추가">+</button>
+    </div>
+
+    <div class="stats">
+      <span id="statsText"></span>
+      <button class="clear-done" id="clearDone">완료 항목 삭제</button>
+    </div>
+
+    <ul class="list" id="list"></ul>
+
+    <div class="empty" id="empty">
+      <p>🧺</p>
+      <p>리스트가 비어 있어요</p>
+    </div>
+  </div>
+
+  <script>
+    const input = document.getElementById('itemInput');
+    const addBtn = document.getElementById('addBtn');
+    const listEl = document.getElementById('list');
+    const emptyEl = document.getElementById('empty');
+    const statsEl = document.getElementById('statsText');
+    const clearDoneBtn = document.getElementById('clearDone');
+
+    let items = JSON.parse(localStorage.getItem('shopping') || '[]');
+
+    function save() {
+      localStorage.setItem('shopping', JSON.stringify(items));
+    }
+
+    function render() {
+      listEl.innerHTML = '';
+      items.forEach((item, i) => {
+        const li = document.createElement('li');
+        if (item.done) li.classList.add('done');
+
+        li.innerHTML = `
+          <button class="check-btn" data-i="${i}" title="완료 토글">✓</button>
+          <span class="item-text">${escapeHtml(item.text)}</span>
+          <button class="del-btn" data-i="${i}" title="삭제">×</button>
+        `;
+        listEl.appendChild(li);
+      });
+
+      const total = items.length;
+      const done = items.filter(it => it.done).length;
+      emptyEl.style.display = total === 0 ? 'block' : 'none';
+      statsEl.textContent = total > 0 ? `${done} / ${total} 완료` : '';
+      clearDoneBtn.style.display = done > 0 ? 'inline' : 'none';
+    }
+
+    function addItem() {
+      const text = input.value.trim();
+      if (!text) return;
+      items.unshift({ text, done: false });
+      save();
+      render();
+      input.value = '';
+      input.focus();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    addBtn.addEventListener('click', addItem);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); });
+
+    listEl.addEventListener('click', e => {
+      const checkBtn = e.target.closest('.check-btn');
+      const delBtn = e.target.closest('.del-btn');
+
+      if (checkBtn) {
+        const i = +checkBtn.dataset.i;
+        items[i].done = !items[i].done;
+        save();
+        render();
+      }
+      if (delBtn) {
+        const i = +delBtn.dataset.i;
+        items.splice(i, 1);
+        save();
+        render();
+      }
+    });
+
+    clearDoneBtn.addEventListener('click', () => {
+      items = items.filter(it => !it.done);
+      save();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
